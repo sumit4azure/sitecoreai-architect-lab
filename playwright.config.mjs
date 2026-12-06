@@ -8,7 +8,8 @@ export default defineConfig({
   workers: 1,
   use: { baseURL, trace: "retain-on-failure" },
   webServer: {
-    command: "pnpm start --hostname 127.0.0.1 --port 3100",
+    command: "node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3100",
+    cwd: "./apps/rendering-host",
     url: baseURL,
     timeout: 60_000,
   },

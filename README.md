@@ -13,7 +13,7 @@ pnpm dev
 
 Open `http://localhost:3000`. Run `pnpm test` for catalogue and approval checks, `pnpm test:integration` for GraphQL publishing checks, `pnpm typecheck` for route and TypeScript checks, and `pnpm build` for a production build.
 
-After building, run `pnpm exec playwright install chromium` once and then `pnpm test:e2e`. Playwright starts a separate production server on port 3100, checks the publish-to-homepage workflow, and exercises the catalogue at mobile width. GitHub Actions runs the same suite.
+Run `pnpm exec playwright install chromium` once and then `pnpm test:e2e`. Each run starts with a fresh production build so cached homepage content from an earlier run cannot leak into the test. Playwright starts a separate server on port 3100, checks the publish-to-homepage workflow, and exercises the catalogue at mobile width. GitHub Actions runs the same suite.
 
 ## Workspace
 
@@ -48,7 +48,7 @@ The studio, lab, and storefront share one Next.js host. The CMS and simulated Ex
 4. Publish the draft. Check the redirected homepage and open `/lab` to run the GraphQL query and inspect the revalidation request.
 5. Open `/learn` for the source walkthrough, stale-content exercise, and interview pitch.
 
-The homepage and `POST /api/graphql` share the same GraphQL executor. The Studio publish action calls Next.js route revalidation. Use a single local Node process for the demo. Campaign data and activity are in memory and reset when the process restarts. The studio is unauthenticated and intended for running locally.
+The homepage and `POST /api/graphql` share the same GraphQL executor. The Studio publish action calls Next.js route revalidation. Use a single local Node process for the demo. Campaign data and activity reset on restart, while a production build can retain a revalidated homepage on disk. Rebuild before restarting the production demo to reset both. The studio is unauthenticated and intended for running locally.
 
 ## Week 1 walkthrough
 
@@ -68,9 +68,9 @@ The source paths in this walkthrough are relative to `apps/rendering-host`.
 | Check | Status |
 | --- | --- |
 | Catalogue filters, content references, approval, and draft isolation | Four unit tests passed |
-| Published-only GraphQL schema and version transition | Two integration tests passed using cached GraphQL 16.8.0 |
-| Configured dependencies and reproducible lockfile | Pending initial dependency install |
-| Production build and browser smoke tests | Pending a successful dependency install |
-| GitHub Actions run | Workflow configured and awaiting the first push |
+| Published-only GraphQL schema and version transition | Two integration tests passed with the installed dependencies |
+| Configured dependencies and lockfile | Lockfile included in the first push |
+| Production build and browser smoke tests | Build passed and both browser checks reported success after a clean build. The Windows test runner was stopped after it hung during shutdown |
+| GitHub Actions run | Validate workspace #1 passed on commit `53f866d`. Follow-up smoke-test changes await their own CI run |
 
-Before tagging the first release, keep the generated `pnpm-lock.yaml`, verify the Actions run, and rehearse the walkthrough in `/learn` from a fresh checkout. The Windows workspace used for development returned access errors for the pnpm store lock and the npm registry.
+Before tagging the first release, verify the Actions run and rehearse the walkthrough in `/learn` from a fresh checkout.
