@@ -1,0 +1,9 @@
+node_modules/
+.next/
+.turbo/
+test-results/
+playwright-report/
+.pnpm-store/
+.npm-cache/
+*.tsbuildinfo
+.env*

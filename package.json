@@ -1,0 +1,23 @@
+{
+  "name": "sitecoreai-architect-lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.23.0",
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "start": "pnpm --filter @architect-lab/rendering-host start",
+    "typecheck": "turbo run typecheck",
+    "test": "node --test tests/*.test.mts",
+    "test:integration": "node --test tests/delivery.integration.mts",
+    "test:e2e": "playwright test"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.1",
+    "turbo": "^2.8.5"
+  }
+}

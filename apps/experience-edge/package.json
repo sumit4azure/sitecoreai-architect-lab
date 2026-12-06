@@ -1,0 +1,10 @@
+{
+  "name": "@architect-lab/experience-edge",
+  "private": true,
+  "type": "module",
+  "exports": "./delivery.ts",
+  "dependencies": {
+    "@architect-lab/cms-admin": "workspace:*",
+    "graphql": "^16.11.0"
+  }
+}

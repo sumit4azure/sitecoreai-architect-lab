@@ -1,0 +1,6 @@
+{
+  "name": "@architect-lab/shared-types",
+  "private": true,
+  "type": "module",
+  "exports": "./banner.ts"
+}

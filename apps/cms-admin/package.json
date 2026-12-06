@@ -1,0 +1,9 @@
+{
+  "name": "@architect-lab/cms-admin",
+  "private": true,
+  "type": "module",
+  "exports": "./campaign.ts",
+  "dependencies": {
+    "@architect-lab/shared-types": "workspace:*"
+  }
+}
