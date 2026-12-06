@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { PageIntro } from "../../components/commercial";
+import { imagery } from "../../content/imagery";
 
 export default function LearnPage() {
   return (
     <article className="container section">
-      <h1>Architecture walkthrough</h1>
+      <PageIntro title="Architecture walkthrough" image={imagery.learn} />
       <h2>Run the demo</h2>
       <ol>
         <li>Open the <Link href="/">homepage</Link> and note the visible banner.</li>
@@ -11,7 +13,7 @@ export default function LearnPage() {
         <li>Publish the draft. Confirm the homepage displays the new copy and run the example query in the <Link href="/lab">delivery lab</Link>.</li>
       </ol>
       <h2>Trace it in source</h2>
-      <p><code>apps/cms-admin/campaign.ts</code> governs proposal, approval, and publication. <code>apps/experience-edge/delivery.ts</code> exposes published content through GraphQL. The rendering host maps the result to a hero component, and the publish action requests route revalidation.</p>
+      <p><code>packages/ai/campaign-tools.ts</code> separates copy, SEO, and brand review. The CMS stores its draft in SQLite. Publishing writes a versioned Edge snapshot in one transaction. <code>apps/experience-edge/delivery.ts</code> queries only that snapshot. Change the visitor profile to watch React request a GraphQL variant and bind its CTA.</p>
       <h2>Practice troubleshooting</h2>
       <ol>
         <li>Generate a campaign called <strong>Clinically proven pantry blends</strong>. Check which rule fails and why approval is unavailable.</li>
@@ -26,11 +28,11 @@ export default function LearnPage() {
         </details>
         <details>
           <summary>Where is the draft boundary enforced?</summary>
-          <p>The CMS keeps proposals, approved drafts, and published content separate. The delivery resolver reads the published snapshot. Draft previews come from Studio, and the public GraphQL schema exposes only the published banner.</p>
+          <p>The CMS keeps proposals and approved drafts in its content table. Publishing writes to a separate Edge table. Draft previews come from Studio, and the public GraphQL resolver reads the Edge table.</p>
         </details>
         <details>
           <summary>What would change with more than one server instance?</summary>
-          <p>Replace the process-local campaign store with shared durable state. Ensure every rendering instance sees the same published version and can invalidate the relevant cached route after a successful publish.</p>
+          <p>Move the local SQLite data to a shared database and split publishing from delivery if independent scaling is needed. Ensure each rendering instance reads the same published version and invalidates the relevant cached route.</p>
         </details>
       </div>
       <h2>Two-minute interview pitch</h2>

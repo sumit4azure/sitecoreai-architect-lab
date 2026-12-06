@@ -2,12 +2,14 @@ import { cache } from "react";
 import { exampleQuery, executeDeliveryQuery } from "@architect-lab/experience-edge";
 import type { Banner } from "@architect-lab/shared-types";
 import { HomeSection } from "../components/commercial";
+import { AudienceBanner } from "../components/audience-banner";
 import { homepage } from "../content/homepage";
 
 const loadBanner = cache(async () => {
   const result = await executeDeliveryQuery(exampleQuery, "Homepage");
   if (result.errors || !result.data?.banner) throw new Error("Published banner delivery failed.");
-  return result.data.banner as Banner;
+  const banner = result.data.banner as Banner & { version: number };
+  return { ...banner, cta: { ...banner.cta } };
 });
 
 export async function generateMetadata() {
@@ -18,6 +20,8 @@ export async function generateMetadata() {
 export default async function HomePage() {
   const banner = await loadBanner();
   return homepage.map((block) => (
-    <HomeSection key={block.id} block={block.kind === "hero" ? { ...block, data: banner } : block} />
+    block.kind === "hero"
+      ? <AudienceBanner key={`${block.id}-${banner.version}`} banner={banner} />
+      : <HomeSection key={block.id} block={block} />
   ));
 }

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ProductGrid } from "../../components/commercial";
+import { PageIntro, ProductGrid } from "../../components/commercial";
 import { categories, filterProducts } from "../../content/catalogue";
+import { imagery } from "../../content/imagery";
 
 export const metadata: Metadata = {
   title: "Product catalogue",
@@ -22,8 +23,9 @@ export default async function CataloguePage({ searchParams }: CatalogueProps) {
 
   return (
     <section className="container section">
-      <h1>Product catalogue</h1>
-      <p>Browse drink mixes and pantry blends by ingredient or category.</p>
+      <PageIntro title="Product catalogue" image={imagery.hero}>
+        <p>Browse drink mixes and pantry blends by ingredient or category.</p>
+      </PageIntro>
       <form className="filters" action="/products" method="get" role="search" aria-label="Product catalogue">
         <label>Search products <input name="q" type="search" defaultValue={query} /></label>
         <label>Category

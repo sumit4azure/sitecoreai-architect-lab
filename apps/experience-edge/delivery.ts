@@ -1,8 +1,9 @@
 import { buildSchema, graphql } from "graphql";
-import { campaign } from "../cms-admin/campaign.ts";
+import { readEdgeBanner, recordActivity } from "../../packages/shared-utils/database.ts";
 
 const schema = buildSchema(`
-  type Query { banner: Banner! }
+  enum Audience { GENERAL HOME_COOK BUSINESS }
+  type Query { banner(audience: Audience = GENERAL): Banner! }
   type Banner {
     version: Int!
     heading: String!
@@ -26,18 +27,32 @@ export const exampleQuery = `{
 }`;
 
 export async function executeDeliveryQuery(source: string, caller: "Homepage" | "Lab" | "HTTP API") {
-  const published = campaign.readPublished();
+  const published = readEdgeBanner();
   const result = await graphql({
     schema,
     source,
-    rootValue: { banner: published },
+    rootValue: {
+      banner({ audience }: { audience: "GENERAL" | "HOME_COOK" | "BUSINESS" }) {
+        if (audience === "HOME_COOK") return {
+          ...published,
+          body: "Explore pantry blends for grain bowls, soups, and everyday meals.",
+          cta: { label: "Shop pantry blends", href: "/products?category=pantry-blends" },
+        };
+        if (audience === "BUSINESS") return {
+          ...published,
+          body: "Review our product formats, pack sizes, and ingredient lists for your business catalogue.",
+          cta: { label: "Review product specifications", href: "/products" },
+        };
+        return published;
+      },
+    },
   });
   if (result.errors) {
-    campaign.record(`${caller}: GraphQL query failed.`);
+    recordActivity(`${caller}: GraphQL query failed.`);
   } else if (caller === "Homepage") {
-    campaign.record(`Homepage render loaded banner version ${published.version} via GraphQL.`);
+    recordActivity(`Homepage render loaded banner version ${published.version} via GraphQL.`);
   } else {
-    campaign.record(`${caller}: GraphQL query completed against published version ${published.version}.`);
+    recordActivity(`${caller}: GraphQL query completed against published version ${published.version}.`);
   }
   return result;
 }

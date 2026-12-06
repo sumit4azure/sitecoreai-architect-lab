@@ -1,6 +1,7 @@
 import { campaign } from "@architect-lab/cms-admin";
 import { connection } from "next/server";
-import { BannerHero } from "../../components/commercial";
+import { BannerHero, PageIntro } from "../../components/commercial";
+import { imagery } from "../../content/imagery";
 import { approve, generate, publish } from "./actions";
 
 const notices = new Map([
@@ -18,8 +19,9 @@ export default async function StudioPage({ searchParams }: {
 
   return (
     <section className="container section">
-      <h1>Content Studio</h1>
-      <p>Edit the homepage campaign banner. Published version {version}.</p>
+      <PageIntro title="Content Studio" image={imagery.studio}>
+        <p>Edit the homepage campaign banner. Published version {version}.</p>
+      </PageIntro>
       {notice && <p role="alert">{notice}</p>}
       <form className="tool-form" action={generate}>
         <label htmlFor="brief">Campaign brief</label>

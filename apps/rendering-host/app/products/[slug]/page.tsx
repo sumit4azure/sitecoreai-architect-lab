@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductGrid } from "../../../components/commercial";
@@ -26,9 +27,16 @@ export default async function ProductPage({ params }: ProductPageProps) {
   return (
     <article className="container section">
       <nav aria-label="Breadcrumb"><Link href="/products">Product catalogue</Link></nav>
-      <p className="category">{categories[product.category]}</p>
-      <h1>{product.name}</h1>
-      <p className="product-description">{product.description}</p>
+      <header className="page-intro product-intro">
+        <div>
+          <p className="category">{categories[product.category]}</p>
+          <h1>{product.name}</h1>
+          <p className="product-description">{product.description}</p>
+        </div>
+        <div className="editorial-image product-detail-image">
+          <Image src={product.image.src} alt={product.image.alt} fill sizes="(max-width: 680px) 94vw, 45vw" preload />
+        </div>
+      </header>
       <dl className="product-specs">
         <div><dt>Format</dt><dd>{product.format}</dd></div>
         <div><dt>Package</dt><dd>{product.packageSize}</dd></div>

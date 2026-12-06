@@ -29,6 +29,12 @@ test("publishing a campaign updates GraphQL and the cached homepage", async ({ p
   await expect(page).toHaveTitle(heading);
   await page.reload();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+  await page.getByLabel("Demo visitor profile").selectOption("BUSINESS");
+  await expect(page.getByRole("link", { name: "Review product specifications" })).toBeVisible();
+  const businessImage = page.getByRole("img", { name: "Rows of glass ingredient sample jars on a dark green workbench" });
+  await expect.poll(() => businessImage.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await page.getByLabel("Demo visitor profile").selectOption("GENERAL");
+  await expect(page.getByRole("link", { name: "Browse the range" })).toBeVisible();
 
   const after = await request.post("/api/graphql", { data: { query } });
   await expect(after).toBeOK();
@@ -51,6 +57,8 @@ test("the catalogue works at a narrow viewport and handles an unknown product", 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.getByRole("link", { name: "Oat & Cocoa" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Oat & Cocoa");
+  const productImage = page.getByRole("img", { name: "Glass of oat and cocoa drink with oats and dark cocoa pieces" });
+  await expect.poll(() => productImage.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   await page.getByRole("link", { name: "Pear & Ginger" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pear & Ginger");
   const response = await page.goto("/products/missing-product");

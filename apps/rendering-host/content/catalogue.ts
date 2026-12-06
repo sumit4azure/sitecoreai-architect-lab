@@ -1,3 +1,5 @@
+import { imagery, type EditorialImage } from "./imagery.ts";
+
 export const categories = {
   "daily-nutrition": "Daily nutrition",
   "pantry-blends": "Pantry blends",
@@ -14,6 +16,7 @@ export type Product = {
   format: string;
   packageSize: string;
   ingredients: string;
+  image: EditorialImage;
 };
 
 export const products: readonly Product[] = [
@@ -26,6 +29,7 @@ export const products: readonly Product[] = [
     format: "Drink powder",
     packageSize: "300 g pouch",
     ingredients: "Oat flour, cocoa powder, sea salt",
+    image: imagery.cocoa,
   },
   {
     slug: "pear-and-ginger",
@@ -36,6 +40,7 @@ export const products: readonly Product[] = [
     format: "Drink powder",
     packageSize: "240 g pouch",
     ingredients: "Pear powder, ginger powder, lemon peel",
+    image: imagery.pear,
   },
   {
     slug: "toasted-seed-blend",
@@ -46,6 +51,7 @@ export const products: readonly Product[] = [
     format: "Seed blend",
     packageSize: "180 g pouch",
     ingredients: "Pumpkin seeds, sunflower seeds, sesame seeds, sea salt",
+    image: imagery.seeds,
   },
 ];
 

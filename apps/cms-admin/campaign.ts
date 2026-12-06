@@ -1,12 +1,13 @@
+import { DatabaseSync } from "node:sqlite";
 import { initialBanner, type Banner } from "../../packages/shared-types/banner.ts";
+import { getDatabase, initializeDatabase, readEdgeBanner, recordActivity } from "../../packages/shared-utils/database.ts";
+import { draftCampaignCopy, draftSearchMetadata, reviewBrand } from "../../packages/ai/campaign-tools.ts";
 
 const brandGuide = [
   { id: "voice", tag: /tone|voice|warm|simple|everyday/i, text: "Use warm, plain language and describe familiar ingredients." },
   { id: "catalogue", tag: /product|catalogue|pantry|blend|drink/i, text: "Link the campaign CTA to the product catalogue." },
   { id: "claims", tag: /health|claim|nutrition|wellness/i, text: "Avoid medical claims, clinical claims, and certification claims." },
 ];
-
-const claims = /\b(cure[sd]?|treats?|prevents?|clinically proven|certified|guaranteed results)\b/i;
 
 type Proposal = {
   banner: Banner;
@@ -15,71 +16,77 @@ type Proposal = {
 };
 
 export function generateProposal(brief: string): Proposal {
-  const theme = brief.trim().replace(/\s+/g, " ").slice(0, 72).replace(/[.!?]+$/, "");
-  if (!theme) throw new Error("Enter a campaign brief.");
-  const banner: Banner = {
-    heading: theme,
-    body: "Explore Alderwell drink mixes and pantry blends made with familiar ingredients.",
-    cta: { label: "Browse the range", href: "/products" },
-    seoTitle: theme.slice(0, 60),
-    seoDescription: "Browse Alderwell’s fictional range of drink mixes and pantry blends.",
-  };
+  const copy = draftCampaignCopy(brief);
+  const banner = { ...copy, ...draftSearchMetadata(copy) };
   const related = brandGuide.filter((entry) => entry.tag.test(brief) || entry.id === "claims");
   return {
     banner,
     sources: related.map((entry) => entry.text),
-    checks: [
-      { label: "No flagged medical, clinical, or certification claims", passed: !claims.test(brief) },
-      { label: "CTA points to the product catalogue", passed: banner.cta.href === "/products" },
-    ],
+    checks: reviewBrand(brief, banner),
   };
 }
 
-export function createCampaignStore(seed: Banner = initialBanner) {
-  let proposal: Proposal | undefined;
-  let draft: Banner | undefined;
-  let published = structuredClone(seed);
-  let version = 1;
-  let revision = 0;
-  let eventId = 0;
-  const activity: { id: number; at: string; message: string }[] = [];
-
-  function record(message: string) {
-    activity.unshift({ id: ++eventId, at: new Date().toISOString(), message });
-    if (activity.length > 20) activity.pop();
+export function createCampaignStore(
+  seed: Banner = initialBanner,
+  db = initializeDatabase(new DatabaseSync(":memory:"), seed),
+) {
+  function readContent() {
+    const row = db.prepare("SELECT revision, proposal, draft FROM cms_banner WHERE id = 1").get() as {
+      revision: number; proposal: string | null; draft: string | null;
+    };
+    return {
+      revision: row.revision,
+      proposal: row.proposal ? JSON.parse(row.proposal) as Proposal : undefined,
+      draft: row.draft ? JSON.parse(row.draft) as Banner : undefined,
+    };
   }
-
+  function transaction(work: () => void) {
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      work();
+      db.exec("COMMIT");
+    } catch (error) {
+      db.exec("ROLLBACK");
+      throw error;
+    }
+  }
+  const record = (message: string) => recordActivity(message, db);
   return {
     read() {
-      return structuredClone({ proposal, draft, published, version, revision, activity });
-    },
-    readPublished() {
-      return { ...structuredClone(published), version };
+      const { version, ...published } = readEdgeBanner(db);
+      const activity = db.prepare("SELECT id, at, message FROM activity ORDER BY id DESC LIMIT 20").all() as
+        { id: number; at: string; message: string }[];
+      return { ...readContent(), published, version, activity };
     },
     generate(brief: string) {
-      proposal = generateProposal(brief);
-      draft = undefined;
-      revision += 1;
-      record("Mock AI generated a proposal and ran brand checks.");
+      const proposal = generateProposal(brief);
+      transaction(() => {
+        db.prepare("UPDATE cms_banner SET revision = revision + 1, proposal = ?, draft = NULL WHERE id = 1")
+          .run(JSON.stringify(proposal));
+        record("Mock AI tools completed campaign copy, SEO metadata, and brand review.");
+      });
     },
     approve(expectedRevision: number) {
-      if (revision !== expectedRevision || !proposal || draft || proposal.checks.some((check) => !check.passed)) {
-        throw new Error("Generate a current proposal that passes brand checks before approving.");
-      }
-      draft = structuredClone(proposal.banner);
-      record("Human approved the proposal and saved a draft.");
+      transaction(() => {
+        const { revision, proposal, draft } = readContent();
+        if (revision !== expectedRevision || !proposal || draft || proposal.checks.some((check) => !check.passed)) {
+          throw new Error("Generate a current proposal that passes brand checks before approving.");
+        }
+        db.prepare("UPDATE cms_banner SET draft = ? WHERE id = 1").run(JSON.stringify(proposal.banner));
+        record("Human approved the proposal and saved a draft.");
+      });
     },
     publish(expectedRevision: number) {
-      if (revision !== expectedRevision || !draft) throw new Error("Approve the current draft before publishing.");
-      published = draft;
-      draft = undefined;
-      proposal = undefined;
-      version += 1;
-      record(`Published banner version ${version}.`);
+      transaction(() => {
+        const { revision, draft } = readContent();
+        if (revision !== expectedRevision || !draft) throw new Error("Approve the current draft before publishing.");
+        db.prepare("UPDATE edge_banner SET content = ?, version = version + 1 WHERE id = 1").run(JSON.stringify(draft));
+        db.exec("UPDATE cms_banner SET proposal = NULL, draft = NULL WHERE id = 1");
+        record(`Published banner version ${readEdgeBanner(db).version} to the Edge snapshot.`);
+      });
     },
     record,
   };
 }
 
-const runtime = globalThis as typeof globalThis & { alderwellCampaign?: ReturnType<typeof createCampaignStore> };
-export const campaign = (runtime.alderwellCampaign ??= createCampaignStore());
+export const campaign = createCampaignStore(initialBanner, getDatabase());

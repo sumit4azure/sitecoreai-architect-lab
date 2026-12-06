@@ -25,6 +25,7 @@ Take one short learning checkpoint after each milestone. Trace one request in co
 
 ## Release priorities
 
+- **Architecture demonstration** — Store CMS proposals and approved drafts in SQLite. Publish by copying the approved draft into a versioned Edge snapshot in one transaction. Deliver the snapshot through GraphQL. Bind the initial banner in React and fetch visitor-selected variants through the HTTP GraphQL route. Show separate mock copy, SEO, and brand-review steps in Studio.
 - **Required** — The six routes above, a searchable catalogue, a deterministic AI-assisted campaign workflow, human approval, draft isolation, GraphQL delivery, a visible homepage update after publish, a lab activity view, automated checks, and a GitHub repository with reproducible setup.
 - **Add as time allows, in order** — Persistent draft and publish state across local restarts, delivery failure and recovery demo, simulated HTTP 429 with retry feedback, one audience-based banner variant, and CTA click tracking. Add a live deployment if the hosting setup supports the verified workflow.
 - **Release cutoff** — Add optional features only after the campaign workflow passes end-to-end verification. Preserve the final two days for GitHub publication, fixes, and rehearsal.

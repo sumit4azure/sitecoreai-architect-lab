@@ -28,3 +28,12 @@ test("the public GraphQL schema rejects draft fields", async () => {
   assert.equal(result.data, undefined);
   assert.match(result.errors?.[0]?.message ?? "", /Cannot query field "draft"/);
 });
+
+test("business visitors receive an Edge variant without altering the published snapshot", async () => {
+  const result = await executeDeliveryQuery("{ banner(audience: BUSINESS) { version cta { label } } }", "HTTP API");
+  assert.equal(result.errors, undefined);
+  const variant = result.data?.banner as { version: number; cta: { label: string } };
+  assert.equal(variant.version, campaign.read().version);
+  assert.equal(variant.cta.label, "Review product specifications");
+  assert.notEqual(campaign.read().published.cta.label, variant.cta.label);
+});
